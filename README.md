@@ -83,7 +83,7 @@ Pass these with `.override { ... }`:
   sandbox error on a hardened kernel, run with `--no-sandbox`.
 - **Updates.** The app does not update itself on Linux. Update the flake input. In this repo,
   `nix run .#update` checks the signed apt repository and bumps
-  `pkgs/claude-desktop/sources.json`. It verifies `InRelease` against the pinned key in
+  `pkgs/claude-desktop/sources.json`. It verifies `Release` (via `Release.gpg`) against the pinned key in
   `keys/` (fingerprint `31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE`). A daily GitHub Action
   runs it, builds both variants and opens a PR.
 - **Cowork patches** are exact string replacements in `app.asar`. If upstream moves those

@@ -1,7 +1,7 @@
 # Bump pkgs/claude-desktop/sources.json to the newest claude-desktop in
 # Anthropic's apt repository. Run via `nix run .#update [path/to/sources.json]`.
 #
-# Trust chain: pinned key (keys/) -> signed InRelease -> Packages index
+# Trust chain: pinned key (keys/) -> signed Release (Release.gpg) -> Packages index
 # sha256 -> .deb sha256 (written as the fetchurl hash).
 
 repo="https://downloads.claude.ai/claude-desktop/apt/stable"
@@ -24,14 +24,17 @@ mkdir -m 700 "$GNUPGHOME"
 
 fetch() { curl -fsSL --proto '=https' --tlsv1.2 --retry 3 "$1" -o "$2"; }
 
-# 1. Verify InRelease against the pinned key and the expected fingerprint.
+# 1. Verify Release against the pinned key and the expected fingerprint.
+# Upstream stopped publishing InRelease (404 since 2026-12-03); the detached
+# Release.gpg is the same signature over the same content.
 gpg --batch --quiet --dearmor -o "$work/keyring.gpg" < "$keyring"
-fetch "$repo/dists/$suite/InRelease" "$work/InRelease"
-gpgv --keyring "$work/keyring.gpg" --status-fd 3 --output "$work/Release" \
-  "$work/InRelease" 3> "$work/gpgv.status" 2> /dev/null \
-  || { echo "error: InRelease signature verification failed" >&2; exit 1; }
+fetch "$repo/dists/$suite/Release" "$work/Release"
+fetch "$repo/dists/$suite/Release.gpg" "$work/Release.gpg"
+gpgv --keyring "$work/keyring.gpg" --status-fd 3 \
+  "$work/Release.gpg" "$work/Release" 3> "$work/gpgv.status" 2> /dev/null \
+  || { echo "error: Release signature verification failed" >&2; exit 1; }
 grep -q "^\[GNUPG:\] VALIDSIG $fingerprint " "$work/gpgv.status" \
-  || { echo "error: InRelease not signed by $fingerprint" >&2; exit 1; }
+  || { echo "error: Release not signed by $fingerprint" >&2; exit 1; }
 
 # Print the SHA256 the signed Release file lists for a given index path.
 release_sha256() {
