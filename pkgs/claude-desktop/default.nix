@@ -284,9 +284,10 @@ stdenv.mkDerivation {
   ''
   + lib.optionalString withGnomeSearchProvider ''
     # GNOME Shell search provider (postinst: write_search_provider).
+    # searchProvider.js launches through the .desktop file; its bare
+    # "claude-desktop" PATH fallback is left unpatched because the file is
+    # minified and GNOME Shell only loads the provider when that .desktop exists.
     sp=$out/lib/claude-desktop/resources/gnome-search-provider
-    substituteInPlace $sp/searchProvider.js \
-      --replace-fail 'const EXECUTABLE = "claude-desktop";' "const EXECUTABLE = \"$out/bin/claude-desktop\";"
     install -Dm644 $sp/com.anthropic.Claude.search-provider.ini \
       -t $out/share/gnome-shell/search-providers
     install -Dm644 $sp/com.anthropic.Claude.SearchProvider.service \
